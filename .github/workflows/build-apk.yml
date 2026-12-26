@@ -9,6 +9,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,9 +28,22 @@ jobs:
         with:
           gradle-version: "8.9"
 
+      - name: Set Java and Kotlin JVM target
+        run: |
+          cat > jvm-target.gradle <<'EOF'
+          allprojects {
+              tasks.withType(JavaCompile).configureEach {
+                  options.release = 17
+              }
+              tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+                  kotlinOptions.jvmTarget = "17"
+              }
+          }
+          EOF
+
       - name: Build APK
-        
-run: gradle -p GTAHungarianTranslator --no-daemon :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning
+        run: gradle -I jvm-target.gradle -p GTAHungarianTranslator --no-daemon :app:assembleDebug
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
