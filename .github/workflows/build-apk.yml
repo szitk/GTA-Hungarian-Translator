@@ -4,7 +4,8 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: ["main"]
+    branches:
+      - main
 
 jobs:
   build:
@@ -15,7 +16,9 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip -q GTA_Hungarian_Translator_Telefonos_Build.zip
+        run: |
+          unzip -q GTA_Hungarian_Translator_Telefonos_Build.zip
+          test -d GTAHungarianTranslator
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -28,24 +31,35 @@ jobs:
         with:
           gradle-version: "8.9"
 
-      - name: Set Java and Kotlin JVM target
+      - name: Configure Java and Kotlin targets
         run: |
-          cat > jvm-target.gradle <<'EOF'
+          cat > "$RUNNER_TEMP/jvm-target.gradle" <<'EOF'
           allprojects {
-              tasks.withType(JavaCompile).configureEach {
-                  options.release = 17
+              tasks.withType(
+                  org.gradle.api.tasks.compile.JavaCompile
+              ).configureEach {
+                  sourceCompatibility = "17"
+                  targetCompatibility = "17"
               }
-              tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-                  kotlinOptions.jvmTarget = "17"
+
+              tasks.configureEach {
+                  if (it.class.name.contains("KotlinCompile")) {
+                      it.kotlinOptions.jvmTarget = "17"
+                  }
               }
           }
           EOF
 
       - name: Build APK
-        run: gradle -I jvm-target.gradle -p GTAHungarianTranslator --no-daemon :app:assembleDebug
+        run: |
+          gradle -p GTAHungarianTranslator \
+            --no-daemon \
+            -I "$RUNNER_TEMP/jvm-target.gradle" \
+            :app:assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: GTA-Hungarian-Translator-APK
           path: GTAHungarianTranslator/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
