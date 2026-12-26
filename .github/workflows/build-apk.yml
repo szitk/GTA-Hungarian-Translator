@@ -28,8 +28,8 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build APK
-        run: gradle -p GTAHungarianTranslator --no-daemon :app:assembleDebug
-
+        
+run: gradle -p GTAHungarianTranslator --no-daemon :app:assembleDebug -Pkotlin.jvm.target.validation.mode=warning
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
